@@ -9,6 +9,9 @@ publishDir: .hugo_nokdrive/public
 resourceDir: .hugo_nokdrive/resources
 enableRobotsTXT: true
 enableGitInfo: true
+frontmatter:
+  # Préfère la date éditoriale à celle du commit, qui dépend de l’historique disponible.
+  lastmod: [lastmod, modified, ':default']
 
 languages:
   fr:
