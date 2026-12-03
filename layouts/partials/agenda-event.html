@@ -28,9 +28,10 @@
       <div class="agenda-location">{{ if $e.location.url }}📍 <a href="{{ $e.location.url }}" target="_blank" rel="noopener">{{ . }}</a>{{ else }}{{ . }}{{ end }}</div>
     {{ end }}
     {{ with $e.description }}
-      {{ $descriptionText := . | plainify }}
+      {{ $descriptionHTML := . | markdownify }}
+      {{ $descriptionText := $descriptionHTML | plainify }}
       {{ if gt (len $descriptionText) 160 }}
-        <div class="agenda-description agenda-description--desktop">{{ . | markdownify }}</div>
+        <div class="agenda-description agenda-description--desktop">{{ $descriptionHTML }}</div>
         <details class="agenda-description agenda-description--mobile">
           <summary>
             <span class="agenda-description__preview">{{ $descriptionText }}</span>
@@ -39,10 +40,10 @@
               <span class="agenda-description__less">Réduire</span>
             </span>
           </summary>
-          <div class="agenda-description__full">{{ . | markdownify }}</div>
+          <div class="agenda-description__full">{{ $descriptionHTML }}</div>
         </details>
       {{ else }}
-        <div class="agenda-description">{{ . | markdownify }}</div>
+        <div class="agenda-description">{{ $descriptionHTML }}</div>
       {{ end }}
     {{ end }}
     {{ with $e.notes }}
