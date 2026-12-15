@@ -18,7 +18,7 @@
 {{-  $metaDescriptionOrder := .Site.Params.seo.metaDescriptionOrder | default (slice "summary" "description" "site") }}
 {{- $metaDescriptionSources := dict
   "summary" .Params.Summary
-  "description" .Params.Description
+  "description" .Description
   "site" .Site.Params.description
 -}}
 {{-  $metaDescription := "" }}
