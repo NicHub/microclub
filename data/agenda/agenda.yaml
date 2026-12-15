@@ -57,11 +57,11 @@ events:
           name: MED 1 1815
           url: https://plan.epfl.ch/?room=MED%201%201815
       description: |
-        Découvrez comment créer un site web statique avec [Hugo](https://gohugo.io/), le générateur de site le plus rapide au monde et [OpenCode](https://opencode.ai/), l’agent qui donne accès à un large choix de modèles d’IA, gratuits comme payants.
+          Découvrez comment créer un site web statique avec [Hugo](https://gohugo.io/), le générateur de site le plus rapide au monde et [OpenCode](https://opencode.ai/), l’agent qui donne accès à un large choix de modèles d’IA, gratuits comme payants.
       links:
-           - <https://gohugo.io/>
-           - <https://blowfish.page>
-           - <https://opencode.ai/>
+          - <https://gohugo.io/>
+          - <https://blowfish.page>
+          - <https://opencode.ai/>
     - date: 2026-10-30T19:00:00
       status: confirmed
       title: Conférence — IA programmation
@@ -97,11 +97,11 @@ events:
           name: Météo Suisse Payerne
           url: https://maps.app.goo.gl/YAPsL9xDdaXxEy9LA
       description: |
-        Visite de Météo Suisse à Payerne,
+          Visite de Météo Suisse à Payerne,
 
-        suivie d’un repas au restaurant La Scala à côté de la gare.
+          suivie d’un repas au restaurant La Scala à côté de la gare.
 
-        Plus de détails sur WhatsApp.
+          Plus de détails sur WhatsApp.
       links: [<https://lascala-payerne.ch/le-restaurant/>]
     - date: 2026-09-04T19:00:00
       status: confirmed
