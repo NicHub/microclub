@@ -86,15 +86,7 @@ events:
       location:
           name: MED 1 1815
           url: https://plan.epfl.ch/?room=MED%201%201815
-      description: ""
-      links: []
-    - date: 2027-03-26T19:00:00
-      status: tobeconfirmed
-      title: Séance à confirmer
-      location:
-          name: MED 1 1815
-          url: https://plan.epfl.ch/?room=MED%201%201815
-      description: "Date à modifier probablement (26 mars 2027 = Vendredi Saint)"
+      description: "La séance du 26 mars 2027 (Vendredi Saint) est déplacée au 2 avril 2027."
       links: []
     - date: 2027-03-12T19:00:00
       status: tobeconfirmed
