@@ -5,9 +5,12 @@ Prérequis : Hugo, FFmpeg, et Playwright avec Chromium.
     python3 -m pip install playwright
     python3 -m playwright install chromium
 
+Par défaut, le GIF est écrit dans static/images. Un GIF existant est remplacé
+une fois la nouvelle capture terminée.
+
 Exemples depuis la racine du dépôt :
     python3 scripts/animated-ad/capture-home-gif.py
-    python3 scripts/animated-ad/capture-home-gif.py --animation voeux --output voeux-2027.gif
+    python3 scripts/animated-ad/capture-home-gif.py --animation voeux
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from time import monotonic, sleep
 
 
 ROOT = Path(__file__).resolve().parents[2]
+OUTPUT_DIR = ROOT / "static" / "images"
 SIZE = 480
 FPS = 10
 FRAME_COUNT = 54
@@ -85,18 +89,20 @@ def capture_frames(url: str, animation: str, frames: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--animation", choices=ANIMATIONS, default="noel", help="noel (par défaut) ou voeux")
-    parser.add_argument("--output", type=Path, help="Chemin du GIF à créer")
+    parser.add_argument("--output", type=Path, help="Chemin du GIF à remplacer ou à créer (par défaut dans static/images)")
     args = parser.parse_args()
 
     for command in ("hugo", "ffmpeg"):
         if not shutil.which(command):
             parser.error(f"{command} doit être installé et accessible dans le PATH.")
 
-    output = (args.output or Path(f"microclub-{args.animation}.gif")).resolve()
+    output = (args.output or OUTPUT_DIR / f"microclub-{args.animation}.gif").resolve()
     if output.suffix.lower() != ".gif":
         parser.error("Le fichier de sortie doit se terminer par .gif.")
-    if output.exists():
-        parser.error(f"Le fichier existe déjà : {output}")
+    if not output.parent.is_dir():
+        parser.error(f"Le dossier de sortie n’existe pas : {output.parent}")
+    if output.is_dir():
+        parser.error(f"Le chemin de sortie désigne un dossier : {output}")
 
     animation, clock = ANIMATIONS[args.animation]
     with tempfile.TemporaryDirectory(prefix="microclub-gif-") as work:
@@ -120,18 +126,21 @@ def main() -> None:
                 server.shutdown()
                 thread.join()
 
-        # Une palette commune et le tramage ordonné limitent le poids du GIF.
-        subprocess.run(
-            [
-                "ffmpeg", "-hide_banner", "-loglevel", "error", "-n",
-                "-framerate", str(FPS), "-i", str(frames / "%03d.png"),
-                "-filter_complex",
-                "[0:v]split[frames][colors];[colors]palettegen=stats_mode=diff[palette];"
-                "[frames][palette]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle",
-                "-loop", "0", str(output),
-            ],
-            check=True,
-        )
+        # Encode à côté de la destination pour ne remplacer le GIF qu’après un encodage réussi.
+        with tempfile.TemporaryDirectory(prefix=".microclub-gif-", dir=output.parent) as staging:
+            generated = Path(staging) / output.name
+            subprocess.run(
+                [
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-n",
+                    "-framerate", str(FPS), "-i", str(frames / "%03d.png"),
+                    "-filter_complex",
+                    "[0:v]split[frames][colors];[colors]palettegen=stats_mode=diff[palette];"
+                    "[frames][palette]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle",
+                    "-loop", "0", str(generated),
+                ],
+                check=True,
+            )
+            generated.replace(output)
 
     print(f"{output} — {SIZE} × {SIZE}, {FRAME_COUNT / FPS:g} s, {output.stat().st_size / 1024**2:.1f} Mio")
 
