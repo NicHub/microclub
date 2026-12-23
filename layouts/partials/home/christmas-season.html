@@ -4,9 +4,9 @@
 {{- $monthDay := $today.Format "0102" -}}
 {{- $season := "" -}}
 {{- $offerNewYear := and (ge $date "2026-12-23") (le $date "2027-01-10") -}}
-{{- if and (ge $date "2026-12-31") (le $date "2027-01-10") -}}
+{{- if and $offerNewYear (ge $date "2026-12-26") -}}
   {{- $season = "new-year" -}}
-{{- else if or (ge $monthDay "1223") (le $monthDay "0106") -}}
+{{- else if and (ge $monthDay "1223") (le $monthDay "1225") -}}
   {{- $season = "christmas" -}}
 {{- end -}}
 {{- $config := false -}}

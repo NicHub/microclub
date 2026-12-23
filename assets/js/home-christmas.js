@@ -15,7 +15,6 @@
   const burst = overlay.querySelector('.home-christmas__burst');
   const controls = scene.querySelector('.home-christmas__controls');
   const select = controls.querySelector('select');
-  const pause = scene.querySelector('input');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const storageKey = 'home-christmas-effect';
   const flakes = [...'❄❅❆'];
@@ -33,6 +32,7 @@
   let frame = 0;
   let previousFrame = null;
   let visible = false;
+  let focusBeforeControls;
 
   function draw(elapsed) {
     context.clearRect(0, 0, width, height);
@@ -179,14 +179,7 @@
   }
 
   function updatePlayback() {
-    pause.closest('label').hidden = motion.matches || !scene.dataset.effect;
-    for (const animation of entrance) {
-      if (motion.matches) animation.cancel();
-      else if (pause.checked && animation.playState === 'running') animation.pause();
-      else if (!pause.checked && animation.playState === 'paused') animation.play();
-    }
-
-    if (scene.dataset.effect && visible && !motion.matches && !pause.checked && !document.hidden) {
+    if (scene.dataset.effect && visible && !motion.matches && !document.hidden) {
       if (!frame) frame = requestAnimationFrame(tick);
     } else {
       cancelAnimationFrame(frame);
@@ -258,7 +251,7 @@
   }
 
   function burstGreeting() {
-    if (document.activeElement === greeting) select.focus({ preventScroll: true });
+    if (!controls.hidden && document.activeElement === greeting) select.focus({ preventScroll: true });
     greeting.hidden = true;
     if (motion.matches) return;
 
@@ -294,22 +287,23 @@
     entrance = [];
     delete scene.dataset.textEffects;
 
-    canvas.hidden = select.value === 'none';
+    const selected = select.selectedOptions[0];
+    const hasGreeting = Boolean(selected.dataset.greeting);
+    canvas.hidden = selected.value === 'none';
     burst.replaceChildren();
-    greeting.hidden = canvas.hidden;
+    greeting.hidden = !hasGreeting;
+    delete overlay.dataset.season;
     if (canvas.hidden) {
       delete scene.dataset.effect;
     } else {
-      const selected = select.selectedOptions[0];
-      const message = selected.dataset.greeting ? selected : select.querySelector(
-        `option[value="${select.dataset.defaultGreeting}"]`
-      );
-      overlay.dataset.season = message.value;
-      greetingMain.textContent = message.dataset.greeting;
-      greetingAccent.textContent = message.dataset.accent;
-      greeting.setAttribute('aria-label', `${message.label} — Lance les étincelles`);
-      for (const animation of greetingText.getAnimations()) animation.currentTime = 0;
-      scene.dataset.effect = selected.dataset.greeting ? 'snow' : selected.value;
+      scene.dataset.effect = hasGreeting ? 'snow' : selected.value;
+      if (hasGreeting) {
+        overlay.dataset.season = selected.value;
+        greetingMain.textContent = selected.dataset.greeting;
+        greetingAccent.textContent = selected.dataset.accent;
+        greeting.setAttribute('aria-label', `${selected.label} — Lance les étincelles`);
+        for (const animation of greetingText.getAnimations()) animation.currentTime = 0;
+      }
       resize();
     }
     previousFrame = null;
@@ -332,6 +326,24 @@
     }
     applyEffect();
   });
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || event.repeat || event.key.toLowerCase() !== 'l'
+      || event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const target = event.target;
+    if (target !== select && target instanceof HTMLElement
+      && (target.isContentEditable || target.closest('input, textarea, select'))) return;
+
+    event.preventDefault();
+    if (controls.hidden) {
+      focusBeforeControls = document.activeElement;
+      controls.hidden = false;
+      select.focus({ preventScroll: true });
+    } else {
+      controls.hidden = true;
+      if (target === select) focusBeforeControls?.focus({ preventScroll: true });
+    }
+  });
   greeting.addEventListener('click', burstGreeting);
   window.addEventListener('pointermove', event => {
     if (!spiderPoints.length || canvas.hidden || event.pointerType === 'touch') return;
@@ -339,9 +351,10 @@
     spiderTarget.x = event.clientX - bounds.left;
     spiderTarget.y = event.clientY - bounds.top;
   }, { passive: true });
-  pause.addEventListener('change', updatePlayback);
   motion.addEventListener('change', () => {
     if (motion.matches) {
+      for (const animation of entrance) animation.cancel();
+      entrance = [];
       burst.replaceChildren();
       delete scene.dataset.textEffects;
     }
@@ -357,6 +370,5 @@
   }).observe(hero);
   // Place la superposition hors du contexte d’empilement isolé de l’accueil.
   document.body.append(overlay);
-  controls.hidden = false;
   applyEffect();
 })();

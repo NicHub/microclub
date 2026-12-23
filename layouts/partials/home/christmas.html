@@ -7,19 +7,15 @@
   <canvas class="home-christmas__canvas" aria-hidden="true" hidden></canvas>
   <div class="home-christmas__controls" hidden>
     <label>
-      <span>Effets des fêtes</span>
-      <select data-default-greeting="{{ $default.id }}">
+      <span>Effets</span>
+      <select>
         <option value="snow">Chute de neige</option>
         <option value="digital">Pluie numérique</option>
         {{ range $greetings }}
-          <option value="{{ .id }}" data-greeting="{{ .text }}" data-accent="{{ .accent }}">{{ .text }} {{ .accent }}</option>
+          <option value="{{ .id }}" data-greeting="{{ .text }}" data-accent="{{ .accent }}"{{ if eq .id $default.id }} selected{{ end }}>{{ .text }} {{ .accent }}</option>
         {{ end }}
         <option value="none">Pas d’effets</option>
       </select>
-    </label>
-    <label class="home-christmas__pause">
-      <input type="checkbox">
-      <span>Pause</span>
     </label>
   </div>
   <div class="home-christmas__overlay" data-season="{{ $default.id }}">
