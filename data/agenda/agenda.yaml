@@ -113,15 +113,16 @@ events:
       description: ""
       links: []
     - date: 2027-01-29T19:00:00
-      status: tobeconfirmed
-      title: Séance à confirmer
+      status: confirmed
+      title: Refonte d’un logiciel pour un enregistreur électro-cardiographique
+      speaker: Pierre-Yves Rochat
       location:
           name: MED 1 1815
           url: https://plan.epfl.ch/?room=MED%201%201815
       description: ""
       links: []
     - date: 2027-01-15T19:00:00
-      status: tobeconfirmed
+      status: confirmed
       title: Présentation des bricolages des membres
       location:
           name: MED 1 1815
