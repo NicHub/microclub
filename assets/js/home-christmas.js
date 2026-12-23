@@ -24,6 +24,9 @@
   let entrance = [];
   let columns = [];
   let snowfall = [];
+  let spiderPoints = [];
+  let spiderTarget;
+  let spiderTime = 0;
   let width = 0;
   let height = 0;
   let spacing = 0;
@@ -33,9 +36,75 @@
 
   function draw(elapsed) {
     context.clearRect(0, 0, width, height);
-    if (scene.dataset.effect === 'snow') drawSnow(elapsed);
-    else drawDigitalRain(elapsed);
+    if (scene.dataset.effect === 'snow') {
+      drawSpiders(elapsed);
+      drawSnow(elapsed);
+    } else {
+      drawDigitalRain(elapsed);
+    }
     context.globalAlpha = 1;
+  }
+
+  function distanceSquared(a, b) {
+    return (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  }
+
+  // Adaptation de la démo “Spiders” de OUILOGIQUE:CH au canvas de Noël.
+  function prepareSpiders() {
+    const across = Math.min(20, Math.max(6, Math.round(width / 55)));
+    const down = Math.min(20, Math.max(5, Math.round(height / 40)));
+    spiderTarget = { x: width / 2, y: height / 3 };
+    spiderTime = 0;
+    spiderPoints = Array.from({ length: across * down }, (_, index) => {
+      const x = (index % across + Math.random()) * width / across;
+      const y = (Math.floor(index / across) + Math.random()) * height / down;
+      return {
+        x, y, originX: x, originY: y,
+        phase: Math.random() * 2 * Math.PI,
+        speed: .55 + Math.random() * .8,
+        drift: 15 + Math.random() * 30,
+        radius: 1.5 + Math.random() * 2,
+      };
+    });
+    for (const point of spiderPoints) {
+      point.neighbors = spiderPoints
+        .filter(other => other !== point)
+        .map(other => ({ point: other, distance: distanceSquared(point, other) }))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 5)
+        .map(neighbor => neighbor.point);
+    }
+  }
+
+  function drawSpiders(elapsed) {
+    if (!spiderPoints.length) return;
+
+    spiderTime += elapsed;
+    for (const point of spiderPoints) {
+      const phase = point.phase + spiderTime * point.speed;
+      point.x = point.originX + Math.sin(phase) * point.drift;
+      point.y = point.originY + Math.cos(phase * 1.3) * point.drift;
+    }
+
+    const radius = Math.min(200, width * .48);
+    context.strokeStyle = '#ffe6a3';
+    context.fillStyle = '#fff5ce';
+    for (const point of spiderPoints) {
+      const intensity = 1 - Math.sqrt(distanceSquared(point, spiderTarget)) / radius;
+      if (intensity <= 0) continue;
+
+      context.globalAlpha = .35 * intensity;
+      context.beginPath();
+      for (const neighbor of point.neighbors) {
+        context.moveTo(point.x, point.y);
+        context.lineTo(neighbor.x, neighbor.y);
+      }
+      context.stroke();
+      context.globalAlpha = .72 * intensity;
+      context.beginPath();
+      context.arc(point.x, point.y, point.radius, 0, 2 * Math.PI);
+      context.fill();
+    }
   }
 
   function drawSnow(elapsed) {
@@ -136,7 +205,9 @@
     canvas.height = Math.round(height * scale);
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.textAlign = 'center';
+    spiderPoints = [];
     if (scene.dataset.effect === 'snow') {
+      if (overlay.dataset.season === 'christmas') prepareSpiders();
       const count = Math.min(140, Math.max(24, Math.round(width * height / 9000)));
       snowfall = Array.from({ length: count }, (_, index) => ({
         x: Math.random() * width,
@@ -262,6 +333,12 @@
     applyEffect();
   });
   greeting.addEventListener('click', burstGreeting);
+  window.addEventListener('pointermove', event => {
+    if (!spiderPoints.length || canvas.hidden || event.pointerType === 'touch') return;
+    const bounds = canvas.getBoundingClientRect();
+    spiderTarget.x = event.clientX - bounds.left;
+    spiderTarget.y = event.clientY - bounds.top;
+  }, { passive: true });
   pause.addEventListener('change', updatePlayback);
   motion.addEventListener('change', () => {
     if (motion.matches) {
