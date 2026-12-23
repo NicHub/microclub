@@ -48,6 +48,9 @@
       data-fade-distance="1000"></script>
   {{ end }}
   <section class="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-20 lg:px-8">
+    {{ with partial "home/christmas-season.html" . }}
+      {{ partial "home/christmas.html" . }}
+    {{ end }}
     <div class="mx-auto max-w-4xl text-center">
       {{ with .Params.heroCaption | default .Site.Params.Author.name }}
         <p class="landing-rise mb-5 text-sm font-semibold uppercase tracking-[0.25em] text-primary-600 dark:text-primary-400">

@@ -1,0 +1,34 @@
+{{- $greetings := slice (dict "id" "christmas" "text" "Joyeux" "accent" "Noël !") -}}
+{{- if .offerNewYear -}}
+  {{- $greetings = $greetings | append (dict "id" "new-year" "text" "Meilleurs vœux" "accent" "pour 2027") -}}
+{{- end -}}
+{{- $default := index (where $greetings "id" .defaultGreeting) 0 -}}
+<div class="home-christmas">
+  <canvas class="home-christmas__canvas" aria-hidden="true" hidden></canvas>
+  <div class="home-christmas__controls" hidden>
+    <label>
+      <span>Effets des fêtes</span>
+      <select data-default-greeting="{{ $default.id }}">
+        <option value="snow">Chute de neige</option>
+        <option value="digital">Pluie numérique</option>
+        {{ range $greetings }}
+          <option value="{{ .id }}" data-greeting="{{ .text }}" data-accent="{{ .accent }}">{{ .text }} {{ .accent }}</option>
+        {{ end }}
+        <option value="none">Pas d’effets</option>
+      </select>
+    </label>
+    <label class="home-christmas__pause">
+      <input type="checkbox">
+      <span>Pause</span>
+    </label>
+  </div>
+  <div class="home-christmas__overlay" data-season="{{ $default.id }}">
+    <button class="home-christmas__greeting" type="button" aria-label="{{ $default.text }} {{ $default.accent }} — Lance les étincelles">
+      <span class="home-christmas__greeting-text">
+        <span class="home-christmas__greeting-main">{{ $default.text }}</span>
+        <span class="home-christmas__greeting-accent">{{ $default.accent }}</span>
+      </span>
+    </button>
+    <div class="home-christmas__burst" aria-hidden="true"></div>
+  </div>
+</div>

@@ -16,6 +16,12 @@
   <meta property="og:image:type" content="image/{{ .MediaType.SubType }}">
 {{ end }}
 {{ if .IsHome }}
+  {{ if partial "home/christmas-season.html" . }}
+    {{ $christmas := resources.Get "css/home-christmas.css" | minify | fingerprint (site.Params.fingerprintAlgorithm | default "sha512") }}
+    <link rel="stylesheet" href="{{ $christmas.RelPermalink }}" integrity="{{ $christmas.Data.Integrity }}">
+    {{ $rain := resources.Get "js/home-christmas.js" | minify | fingerprint (site.Params.fingerprintAlgorithm | default "sha512") }}
+    <script defer src="{{ $rain.RelPermalink }}" integrity="{{ $rain.Data.Integrity }}"></script>
+  {{ end }}
   {{ $productionBaseURL := strings.TrimSuffix "/" site.Params.productionBaseURL }}
   {{ $homeURL := printf "%s/" $productionBaseURL }}
   {{ $logoURL := printf "%s/images/microclub-avatar.png" $productionBaseURL }}
