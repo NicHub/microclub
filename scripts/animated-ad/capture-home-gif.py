@@ -78,6 +78,9 @@ def capture_frames(url: str, animation: str, frames: Path) -> None:
                     sleep(remaining)
                 if index == CLICK_FRAME:
                     greeting.dispatch_event("click")
+                # Déplace la toile Spider dans la partie visible du décor.
+                progress = index / (FRAME_COUNT - 1)
+                page.mouse.move(SIZE * (0.2 + 0.6 * progress), SIZE * 0.72)
                 page.screenshot(path=frames / f"{index:03d}.png")
 
             if not page.locator(".home-christmas[data-text-effects]").count():
