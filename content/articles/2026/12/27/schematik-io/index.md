@@ -8,7 +8,7 @@ categories: ["Microclub"]
 tags: ["Arduino", "hardware", "programmation"]
 url: "/2026/12/27/schematik-io/"
 wordpress_id: 6047
-comment_count: 0
+comment_count: 1
 ---
 
 J’ai trouvé ce logiciel particulièrement ludique. Si je regrette qu’il rende l’électronique encore un peu plus virtuelle, il pourrait néanmoins susciter l’envie de passer de la simulation à la réalisation concrète d’un projet.
@@ -54,3 +54,11 @@ Le code apparaitra et vous pourrez le modifier, le recompiler à votre guise.
 [![](images/2026-12-27_16h18_48.png)](images/2026-12-27_16h18_48.png)
 
 Amusez-vous bien !
+
+## Commentaires
+
+### Nicolas Jeanmonod — 27 décembre 2026 à 22:35
+
+Joli, merci Laurent !
+
+J’ai essayé de faire refaire ma plateforme de Stewart à [https://www.schematik.io/](https://www.schematik.io/), mais je crois que ça demandera un peu de patience  …
