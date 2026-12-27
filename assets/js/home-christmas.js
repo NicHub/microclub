@@ -200,7 +200,7 @@
     context.textAlign = 'center';
     spiderPoints = [];
     if (scene.dataset.effect === 'snow') {
-      if (overlay.dataset.season === 'christmas') prepareSpiders();
+      if (overlay.dataset.season) prepareSpiders();
       const count = Math.min(140, Math.max(24, Math.round(width * height / 9000)));
       snowfall = Array.from({ length: count }, (_, index) => ({
         x: Math.random() * width,
