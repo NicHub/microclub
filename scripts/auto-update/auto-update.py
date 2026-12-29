@@ -30,6 +30,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "https://microclub.ch/"
 AGENDA = Path("data/agenda/agenda.yaml")
+THEME = Path("themes/blowfish")
 ZONE = ZoneInfo("Europe/Zurich")
 RSS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
 RSS_AUTHOR = "{http://purl.org/dc/elements/1.1/}creator"
@@ -539,6 +540,18 @@ def fast_forward_local(commit):
               file=sys.stderr)
 
 
+def theme_versions(root):
+    pinned = run("git", "rev-parse", f"HEAD:{THEME}", cwd=root, capture=True).strip()
+    config = f"submodule.{THEME}"
+    url = run("git", "config", "-f", ".gitmodules", "--get", f"{config}.url",
+              cwd=root, capture=True).strip()
+    branch = run("git", "config", "-f", ".gitmodules", "--get", f"{config}.branch",
+                 cwd=root, capture=True).strip()
+    latest = run("git", "ls-remote", "--exit-code", url, f"refs/heads/{branch}",
+                 cwd=root, capture=True).split()[0]
+    return pinned, latest
+
+
 def publish():
     git_dir = Path(run("git", "rev-parse", "--absolute-git-dir", capture=True).strip())
     with (git_dir / "microclub-auto-update.lock").open("a") as lock:
@@ -555,16 +568,25 @@ def publish():
             run("git", "worktree", "add", "--detach", "--quiet", str(work), base)
             try:
                 files = plan(work)
-                if files:
+                pinned, latest = theme_versions(work)
+                changed = [str(path.relative_to(work)) for path in files]
+                if files or pinned != latest:
                     for path, data in files.items():
                         path.parent.mkdir(parents=True, exist_ok=True)
                         path.write_bytes(data)
-                    run("git", "submodule", "update", "--init", "--recursive", "--depth", "1", cwd=work)
+                    run("git", "submodule", "update", "--remote", "--init", "--recursive",
+                        "--depth", "1", "--", str(THEME), cwd=work)
+                    checked_out = run("git", "rev-parse", "HEAD", cwd=work / THEME, capture=True).strip()
+                    if pinned != checked_out:
+                        print(f"Blowfish : {pinned[:12]} → {checked_out[:12]}")
+                        changed.append(str(THEME))
+                if changed:
                     run("hugo", "build", "--environment", "production", "--destination",
                         str(Path(temporary) / "public"), cwd=work)
-                    run("git", "add", "--", *(str(path.relative_to(work)) for path in files), cwd=work)
+                    run("git", "add", "--", *changed, cwd=work)
                     run("git", "diff", "--cached", "--check", cwd=work)
-                    run("git", "commit", "-m", COMMIT_MESSAGE, cwd=work)
+                    message = COMMIT_MESSAGE if files else "Met à jour le thème Blowfish"
+                    run("git", "commit", "-m", message, cwd=work)
                     run("git", "push", "origin", f"HEAD:{REMOTE_BRANCH}", cwd=work)
                     base = run("git", "rev-parse", "HEAD", cwd=work, capture=True).strip()
                     print(f"Publié sur GitHub : {base[:12]}")
@@ -585,7 +607,10 @@ def main():
             files = plan(ROOT)
             for path in sorted(files):
                 print(f"  {path.relative_to(ROOT)}")
-            print(f"Simulation : {len(files)} fichier(s) à modifier.")
+            pinned, latest = theme_versions(ROOT)
+            if pinned != latest:
+                print(f"  {THEME} : {pinned[:12]} → {latest[:12]}")
+            print(f"Simulation : {len(files) + (pinned != latest)} changement(s).")
         else:
             publish()
     except (OSError, ValueError, KeyError, ElementTree.ParseError, yaml.YAMLError,
