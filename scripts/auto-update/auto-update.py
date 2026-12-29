@@ -34,7 +34,7 @@ THEME = Path("themes/blowfish")
 ZONE = ZoneInfo("Europe/Zurich")
 RSS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}encoded"
 RSS_AUTHOR = "{http://purl.org/dc/elements/1.1/}creator"
-ARTICLE_URL = re.compile(r"/(\d{4})/(\d{2})/(\d{2})/([\w.%~-]+)/")
+ARTICLE_URL = re.compile(r"/(\d{4})/(\d{2})/(\d{2})/([\w.%~'’-]+)/")
 COMMENT_SECTION = re.compile(r"^## Commentaires(?:[ \t]+<!--.*?-->)?[ \t]*$", re.M)
 MONTHS = "janvier février mars avril mai juin juillet aout septembre octobre novembre décembre".split()
 REMOTE_BRANCH = "refs/heads/main"
@@ -91,6 +91,24 @@ def source_post_id(item):
 
 def permalink(path):
     return "/" + unquote(path).strip("/") + "/"
+
+
+def hugo_slug(title, source_slug):
+    # WordPress supprime les apostrophes du titre lorsqu’il génère le slug.
+    def slug_without_punctuation(text):
+        text = text.casefold().replace("œ", "oe").replace("æ", "ae")
+        text = "".join(char for char in unicodedata.normalize("NFKD", text)
+                       if not unicodedata.combining(char))
+        return re.sub(r"[^\w]+", "-", text).strip("-")
+
+    if re.search(r"['’]", title):
+        without_apostrophes = slug_without_punctuation(re.sub(r"['’]", "", title))
+        match = re.fullmatch(rf"{re.escape(without_apostrophes)}(-\d+)?", source_slug)
+        if match:
+            corrected = slug_without_punctuation(re.sub(r"['’]", "-", title))
+            return corrected + (match[1] or "")
+    # Un slug choisi explicitement dans WordPress peut être différent du titre.
+    return re.sub(r"['’]", "-", source_slug)
 
 
 def front_matter(text):
@@ -161,6 +179,8 @@ def local_content(root):
         for file in (root / "content" / directory).rglob("*.md"):
             metadata, _, _ = front_matter(file.read_text(encoding="utf-8"))
             url = metadata.get("url")
+            for alias in metadata.get("aliases") or []:
+                by_url.setdefault(permalink(alias), file)
             if url:
                 by_url[permalink(url)] = file
             identifier = metadata.get("wordpress_id")
@@ -244,22 +264,26 @@ def import_article(path, identifier, root, files):
     match = ARTICLE_URL.fullmatch(path)
     if not match:
         raise ValueError(f"URL d’article inattendue : {path}")
-    year, month, day, slug = match.groups()
+    year, month, day, source_slug = match.groups()
     date(int(year), int(month), int(day))
-    if slug in {".", ".."}:
-        raise ValueError(f"Slug d’article invalide : {slug}")
+    if source_slug in {".", ".."}:
+        raise ValueError(f"Slug d’article invalide : {source_slug}")
     fields = dict(_embed="author,wp:featuredmedia,wp:term",
                   _fields="id,slug,link,date,modified,title,content,featured_media,_links,_embedded")
     if identifier:
         post = wordpress(f"posts/{identifier}", **fields)
     else:
-        matches = wordpress("posts", slug=slug, **fields)
+        matches = wordpress("posts", slug=source_slug, **fields)
         if len(matches) != 1:
             raise ValueError(f"Article WordPress introuvable : {path}")
         post = matches[0]
     link = urlsplit(post["link"])
-    if link.hostname != "microclub.ch" or permalink(link.path) != path or unquote(post["slug"]) != slug:
+    if (link.hostname != "microclub.ch" or permalink(link.path) != path
+            or unquote(post["slug"]) != source_slug):
         raise ValueError(f"Article WordPress différent du lien RSS : {path}")
+    title = unescape(post["title"]["rendered"])
+    slug = hugo_slug(title, source_slug)
+    hugo_url = f"/{year}/{month}/{day}/{slug}/"
     bundle = root / "content" / "articles" / year / month / day / slug
     index = bundle / "index.md"
     if bundle.exists() or bundle.with_name(f"{slug}.md").exists() or index in files:
@@ -267,16 +291,18 @@ def import_article(path, identifier, root, files):
     embedded = post.get("_embedded", {})
     terms = [term for group in embedded.get("wp:term", []) for term in group]
     metadata = {
-        "title": unescape(post["title"]["rendered"]),
+        "title": title,
         "date": post["date"],
         "lastmod": post["modified"],
         "author": unescape(embedded.get("author", [{}])[0].get("name", "")),
         "categories": [unescape(term["name"]) for term in terms if term.get("taxonomy") == "category"],
         "tags": [unescape(term["name"]) for term in terms if term.get("taxonomy") == "post_tag"],
-        "url": path,
+        "url": hugo_url,
         "wordpress_id": post["id"],
         "comment_count": 0,
     }
+    if hugo_url != path:
+        metadata["aliases"] = [path]
     if post.get("featured_media"):
         media = embedded.get("wp:featuredmedia", [{}])[0].get("source_url")
         if not media:

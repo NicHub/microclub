@@ -6,7 +6,8 @@ author: "Jean-Pierre Broillet"
 featureimage: "images/featured.svg"
 categories: ["Microclub"]
 tags: []
-url: "/2026/12/29/vers-un-fukushima-de-lia/"
+url: "/2026/12/29/vers-un-fukushima-de-l-ia/"
+aliases: ["/2026/12/29/vers-un-fukushima-de-lia/"]
 wordpress_id: 6063
 comment_count: 0
 ---
