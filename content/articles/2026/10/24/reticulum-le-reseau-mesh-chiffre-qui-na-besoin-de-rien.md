@@ -8,7 +8,7 @@ categories: ["Microclub"]
 tags: []
 url: "/2026/10/24/reticulum-le-reseau-mesh-chiffre-qui-na-besoin-de-rien/"
 wordpress_id: 5907
-comment_count: 0
+comment_count: 2
 ---
 
 Un réseau chiffré de bout en bout, indépendant du support et de toute infrastructure
@@ -266,4 +266,23 @@ Reticulum est une pile réseau sobre, chiffrée par conception et indifférente 
 Sa force est de rendre possibles fichiers, voix, messagerie et shell distant sur des réseaux que l’on peut monter soi-même, sans Internet ni opérateur. Ses limites sont surtout physiques (débit des radios, réglementation) et liées à la jeunesse relative de son écosystème.
 {{< /alert >}}
 
-## Commentaires <!-- Ajoutez un commentaire ci-dessous sous la forme : ### Votre nom — AAAA-MM-JJ -->
+## Commentaires
+
+<a id="comment-1360"></a>
+
+### Nicolas Jeanmonod — 29 décembre 2026 à 15:58
+
+Reticulum en 2 mots (et en anglais)
+
+-- Reticulum: A Network That Runs on Anything\
+Canned Stew & Wi-Fi
+
+<a id="comment-1361"></a>
+
+### Nicolas Jeanmonod — 29 décembre 2026 à 15:59
+
+Reticulum en 2 mots (et en anglais)
+
+Reticulum: A Network That Runs on Anything\
+Canned Stew & Wi-Fi\
+[https://www.youtube.com/watch?v=J34otNdoDh8](https://www.youtube.com/watch?v=J34otNdoDh8)
