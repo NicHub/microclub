@@ -15,9 +15,10 @@ import tempfile
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from html import unescape
+from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
+from textwrap import wrap
 from urllib.parse import parse_qs, unquote, urlencode, urljoin, urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree
@@ -104,6 +105,55 @@ def yaml_header(values):
     )
 
 
+def thumbnail_svg(title):
+    lines = wrap(" ".join(title.split()), width=25, max_lines=3, placeholder="…")
+    title_rows = "\n".join(
+        f'    <tspan x="96" y="{285 + index * 90}">{escape(line)}</tspan>'
+        for index, line in enumerate(lines)
+    )
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <title>{escape(" ".join(title.split()))}</title>
+  <rect width="1200" height="630" fill="#0f172a"/>
+  <path d="M0 0h1200v14H0zM96 540h180v8H96z" fill="#2dd4bf"/>
+  <text x="96" y="151" fill="#5eead4" font-family="sans-serif" font-size="36" letter-spacing="6">MICROCLUB</text>
+  <text fill="#f8fafc" font-family="sans-serif" font-size="68" font-weight="700">
+{title_rows}
+  </text>
+</svg>
+""".encode()
+
+
+def ensure_thumbnail(file, root, files):
+    metadata, body, header = front_matter(files[file].decode())
+    if any(value for key, value in metadata.items() if key.lower() == "featureimage"):
+        return
+    if file.name == "index.md":
+        resources = (*file.parent.rglob("*"), *(path for path in files if path.is_relative_to(file.parent)))
+        # Blowfish reconnaît également une image à la une par son nom dans un bundle.
+        if any(path.suffix.lower() in IMAGE_SUFFIXES | {".svg"}
+               and any(word in path.name.lower() for word in ("feature", "cover", "thumbnail"))
+               and (path in files or path.is_file()) for path in resources):
+            return
+        reference = Path("images/featured.svg")
+        thumbnail = file.parent / reference
+        slug = file.parent.name
+    else:
+        relative = file.relative_to(root / "content/articles")
+        reference = Path("images/articles") / relative.with_suffix(".svg")
+        thumbnail = root / "assets" / reference
+        slug = file.stem
+    title = str(metadata.get("title") or slug.replace("-", " "))
+    if thumbnail not in files and not thumbnail.is_file():
+        files[thumbnail] = thumbnail_svg(title)
+        print(f"Vignette : {title}")
+    line = yaml_header({"featureimage": reference.as_posix()}).rstrip("\n")
+    if re.search(r"^featureimage[ \t]*:", header, re.M | re.I):
+        header = re.sub(r"^featureimage[ \t]*:.*$", line, header, flags=re.M | re.I)
+    else:
+        header = f"{header}\n{line}".strip()
+    files[file] = f"---\n{header}\n---\n{body}".encode()
+
+
 def local_content(root):
     by_url, by_id = {}, {}
     for directory in ("articles", "pages"):
@@ -146,6 +196,7 @@ def asset(url, page_url, files, bundle, *, featured=False):
 def markdown(html, page_url, save_asset=None, *, comment=False):
     document = pandoc_html(html)
     copied = {}
+    headings = []
 
     def rewrite(node):
         if isinstance(node, list):
@@ -168,11 +219,19 @@ def markdown(html, page_url, save_asset=None, *, comment=False):
                         or (parts.path if parts.hostname == "microclub.ch" and ARTICLE_URL.fullmatch(parts.path)
                             and not parts.query and not parts.fragment else absolute)
                     )
-            elif kind == "Header" and comment:
-                node.update(t="Para", c=[{"t": "Strong", "c": node["c"][2]}])
+            elif kind == "Header":
+                if comment:
+                    node.update(t="Para", c=[{"t": "Strong", "c": node["c"][2]}])
+                else:
+                    headings.append(node["c"])
             rewrite(node.get("c"))
 
     rewrite(document["blocks"])
+    # Le titre de page Hugo occupe déjà le niveau 1. Décaler la hiérarchie
+    # entière si WordPress utilise ce niveau dans le corps de l’article.
+    if any(heading[0] == 1 for heading in headings):
+        for heading in headings:
+            heading[0] = min(heading[0] + 1, 6)
     text = run("pandoc", "-f", "json", "-t", "markdown-raw_html-header_attributes-link_attributes",
                "--wrap=none", input=json.dumps(document), capture=True).strip()
     if re.search(r"\{\{[<%]", text):
@@ -449,15 +508,35 @@ def plan(root):
         pending.setdefault(file, []).append(item)
     for file, items in pending.items():
         add_comments(file, items, files)
+    for file in tuple(files):
+        if file.suffix == ".md" and file.is_relative_to(root / "content/articles"):
+            ensure_thumbnail(file, root, files)
     update_agenda(root, files)
     return files
 
 
-def clean_main():
+def fast_forward_local(commit):
     if run("git", "branch", "--show-current", capture=True).strip() != "main":
-        raise ValueError("La copie locale doit être sur la branche main.")
-    if run("git", "status", "--porcelain", capture=True).strip():
-        raise ValueError("La copie locale contient des changements ; synchronisation reportée.")
+        print("Mise à jour locale reportée : la branche active n’est pas main.")
+        return
+    ahead, behind = map(int, run("git", "rev-list", "--left-right", "--count",
+                                 f"HEAD...{commit}", capture=True).split())
+    if ahead:
+        print("Mise à jour locale reportée : main contient des commits locaux.")
+        return
+    if not behind:
+        return
+    # La prévisualisation peut avoir avancé Blowfish. Un écart dans son
+    # checkout ne bloque pas l’avance de main ; une modification indexée, si.
+    if (run("git", "status", "--porcelain", "--ignore-submodules=all", capture=True).strip()
+            or run("git", "diff", "--cached", "--name-only", "--ignore-submodules=none", capture=True).strip()):
+        print("Mise à jour locale reportée : la copie de travail contient des changements.")
+        return
+    try:
+        run("git", "-c", "submodule.recurse=false", "merge", "--ff-only", "--no-autostash", commit)
+    except subprocess.CalledProcessError:
+        print("Impossible d’avancer main localement ; la copie de travail a été conservée.",
+              file=sys.stderr)
 
 
 def publish():
@@ -468,10 +547,9 @@ def publish():
         except BlockingIOError:
             print("Une synchronisation est déjà en cours.")
             return
-        clean_main()
         run("git", "fetch", "origin", REMOTE_BRANCH)
         base = run("git", "rev-parse", "FETCH_HEAD", capture=True).strip()
-        run("git", "merge-base", "--is-ancestor", "HEAD", base)
+        # La publication utilise exclusivement le contenu de GitHub et de cette exécution.
         with tempfile.TemporaryDirectory(prefix="microclub-sync-") as temporary:
             work = Path(temporary) / "site"
             run("git", "worktree", "add", "--detach", "--quiet", str(work), base)
@@ -494,8 +572,7 @@ def publish():
                     print("Aucune nouveauté à publier.")
             finally:
                 run("git", "worktree", "remove", "--force", str(work))
-        clean_main()
-        run("git", "merge", "--ff-only", base)
+        fast_forward_local(base)
 
 
 def main():

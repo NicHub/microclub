@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 -85 1200 800">
+  <title>Vers un Fukushima de l’IA ?</title>
+  <desc>Une puce électronique et une courbe qui franchit un seuil d’alerte.</desc>
+  <defs>
+    <linearGradient id="fond" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#08131e"/>
+      <stop offset="1" stop-color="#142b36"/>
+    </linearGradient>
+    <pattern id="grille" width="33" height="33" patternUnits="userSpaceOnUse">
+      <path d="M33 0H0v33" fill="none" stroke="#8ec8c4" stroke-opacity=".18"/>
+    </pattern>
+  </defs>
+
+  <rect y="-85" width="1200" height="800" fill="url(#fond)"/>
+  <path d="M0-85h1200v9H0z" fill="#60d8c3"/>
+  <rect x="654" y="96" width="474" height="438" rx="32" fill="#0c1e29" stroke="#2e4c56" stroke-width="2"/>
+  <rect x="674" y="116" width="434" height="398" rx="16" fill="url(#grille)"/>
+
+  <g fill="none" stroke="#60d8c3" stroke-width="4" stroke-linecap="round">
+    <path d="M817 216v-35l-38-38m96 73v-50m58 50v-35l38-38
+             M782 251h-36l-34-34m70 92h-62m62 58h-36l-34 34
+             M970 251h36l34-34m-70 92h62m-62 58h36l34 34
+             M817 402v32l-42 42m100-74v68m58-68v32l42 42"/>
+    <rect x="782" y="216" width="188" height="186" rx="20" fill="#122e39"/>
+    <rect x="809" y="243" width="134" height="132" rx="10" stroke-opacity=".48"/>
+  </g>
+  <path d="M686 295h405" fill="none" stroke="#ffc06c" stroke-opacity=".65" stroke-width="2" stroke-dasharray="8 9"/>
+  <path d="M686 354h72l40-32 38 14 42-67 37 22 57-57 30 13 70-72"
+        fill="none" stroke="#ffc06c" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="1072" cy="175" r="8" fill="#ffc06c"/>
+
+  <g font-family="system-ui, sans-serif">
+    <text x="72" y="151" fill="#60d8c3" font-size="29" font-weight="700" letter-spacing="5">MICROCLUB</text>
+    <text x="72" y="274" fill="#f3f7f8" font-size="67" font-weight="750">
+      <tspan x="72">Vers un</tspan>
+      <tspan x="72" dy="83">Fukushima</tspan>
+      <tspan x="72" dy="83">de l’IA ?</tspan>
+    </text>
+    <path d="M72 487h74" stroke="#ffc06c" stroke-width="5" stroke-linecap="round"/>
+    <text x="72" y="534" fill="#b1c8cd" font-size="24" letter-spacing="2">TECHNOLOGIE ET MAÎTRISE DES RISQUES</text>
+  </g>
+</svg>
